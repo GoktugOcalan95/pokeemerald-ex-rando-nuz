@@ -116,6 +116,49 @@ TEST("Trainer difficulty special rolls are independent, capped and protect the r
     }
 }
 
+TEST("Trainer difficulty splits one battle's bonuses between two trainers spotting the player")
+{
+    const u16 pairs[][2] = {{TRAINER_CALVIN_1, TRAINER_ANDREW}, {TRAINER_RICK, TRAINER_TIANA}};
+    FlagSet(FLAG_RUN_RULE_TRAINERS);
+    gBattleTypeFlags = BATTLE_TYPE_TRAINER | BATTLE_TYPE_DOUBLE | BATTLE_TYPE_TWO_OPPONENTS;
+    for (u32 p = 0; p < ARRAY_COUNT(pairs); p++)
+    {
+        u16 a = pairs[p][0], b = pairs[p][1];
+        u32 sizeA = GetRunTrainer(a)->partySize, sizeB = GetRunTrainer(b)->partySize;
+        TRAINER_BATTLE_PARAM.opponentA = a;
+        TRAINER_BATTLE_PARAM.opponentB = b;
+        VarSet(VAR_RUN_RULE_DIFFICULTY, RUN_TRAINER_UNFAIR);
+        EXPECT_EQ(GetRunTrainerPartySize(a, sizeA), sizeA + 1);
+        EXPECT_EQ(GetRunTrainerPartySize(b, sizeB), sizeB + 1);
+        VarSet(VAR_RUN_RULE_DIFFICULTY, RUN_TRAINER_HARD);
+        u32 hardA = GetRunTrainerPartySize(a, sizeA), hardB = GetRunTrainerPartySize(b, sizeB);
+        EXPECT_EQ(hardA + hardB, sizeA + sizeB + 1);
+        if (sizeA < sizeB)
+            EXPECT_EQ(hardA, sizeA + 1);
+    }
+
+    VarSet(VAR_RUN_RULE_DIFFICULTY, RUN_TRAINER_UNFAIR);
+    TRAINER_BATTLE_PARAM.opponentA = TRAINER_RICK;
+    TRAINER_BATTLE_PARAM.opponentB = TRAINER_TIANA;
+    u32 split = 0;
+    for (u32 seed = 0; seed < 1024; seed++)
+    {
+        gSaveBlock2Ptr->playerTrainerId[0] = seed;
+        gSaveBlock2Ptr->playerTrainerId[1] = seed >> 8;
+        u32 legendaryA, megaA, legendaryB, megaB;
+        GetRunTrainerSpecialSlots(TRAINER_RICK, 3, PARTY_SIZE, &legendaryA, &megaA);
+        GetRunTrainerSpecialSlots(TRAINER_TIANA, 3, PARTY_SIZE, &legendaryB, &megaB);
+        EXPECT((legendaryA == PARTY_SIZE) || (legendaryB == PARTY_SIZE));
+        EXPECT((megaA == PARTY_SIZE) || (megaB == PARTY_SIZE));
+        if ((legendaryA < PARTY_SIZE || legendaryB < PARTY_SIZE) && (megaA < PARTY_SIZE || megaB < PARTY_SIZE))
+        {
+            EXPECT_EQ(legendaryA < PARTY_SIZE, megaB < PARTY_SIZE);
+            split++;
+        }
+    }
+    EXPECT_GT(split, 0);
+}
+
 TEST("Trainer difficulty generates compatible Mega equipment despite item bans and zeros EVs")
 {
     FlagSet(FLAG_RUN_RULE_TRAINERS);

@@ -48,13 +48,51 @@ bool32 IsRunTrainerBoss(u16 trainerId)
     }
 }
 
+static u32 GetOriginalPartySize(u16 trainerId)
+{
+    const struct Trainer *trainer = GetRunTrainer(trainerId);
+    return trainer->partySize ? trainer->partySize : GetRunTrainer(trainer->overrideTrainer)->partySize;
+}
+
+// Two trainers who spot the player together share one battle's worth of bonuses.
+static u16 GetRunTrainerPartner(u16 trainerId)
+{
+    u16 a = TRAINER_BATTLE_PARAM.opponentA, b = TRAINER_BATTLE_PARAM.opponentB;
+    if (!(gBattleTypeFlags & BATTLE_TYPE_TWO_OPPONENTS) || a == b)
+        return TRAINER_NONE;
+    if (trainerId == a && IsRunTrainerBattle(b))
+        return b;
+    if (trainerId == b && IsRunTrainerBattle(a))
+        return a;
+    return TRAINER_NONE;
+}
+
+static u16 GetPairFirstTrainer(u16 trainerId, u16 partner)
+{
+    u16 low = min(trainerId, partner), high = max(trainerId, partner);
+    return RunRandomizerHash(0x514, low, high) & 1 ? high : low;
+}
+
+static u32 GetRunTrainerBonus(u16 trainerId)
+{
+    u32 difficulty = GetRunTrainerDifficulty();
+    u16 partner = GetRunTrainerPartner(trainerId);
+    if (partner == TRAINER_NONE || difficulty == RUN_TRAINER_UNFAIR)
+        return partner == TRAINER_NONE ? difficulty : 1;
+    // Hard: only the trainer with the smaller original team gets the extra slot.
+    u32 own = GetOriginalPartySize(trainerId), other = GetOriginalPartySize(partner);
+    if (own != other)
+        return own < other;
+    return GetPairFirstTrainer(trainerId, partner) == trainerId;
+}
+
 u32 GetRunTrainerPartySize(u16 trainerId, u32 originalCount)
 {
     const struct Trainer *trainer = GetRunTrainer(trainerId);
     u32 count = originalCount;
     u32 difficulty = GetRunTrainerDifficulty();
     if (FlagGet(FLAG_RUN_RULE_TRAINERS) && difficulty != RUN_TRAINER_NORMAL)
-        count = IsRunTrainerBoss(trainerId) ? PARTY_SIZE : count + difficulty;
+        count = IsRunTrainerBoss(trainerId) ? PARTY_SIZE : count + GetRunTrainerBonus(trainerId);
     count = min(count, PARTY_SIZE);
     if ((gBattleTypeFlags & BATTLE_TYPE_TWO_OPPONENTS) && (B_MULTI_HALF_TEAMS || trainer->multiTeamSize == MULTI_TEAM_SIZE_HALF))
         count = min(count, PARTY_SIZE / 2);
@@ -96,12 +134,18 @@ u32 GetRunTrainerLevel(u16 trainerId, u32 level)
     return min(level, MAX_LEVEL);
 }
 
-void GetRunTrainerSpecialSlots(u16 trainerId, u32 count, u32 protectedSlot, u32 *legendarySlot, u32 *megaSlot)
+static u32 GetRunTrainerSpecialChance(u16 trainerId)
 {
     u32 difficulty = GetRunTrainerDifficulty();
     bool32 boss = IsRunTrainerBoss(trainerId);
-    u32 chance = difficulty == RUN_TRAINER_HARD ? (boss ? 20 : 0)
+    return difficulty == RUN_TRAINER_HARD ? (boss ? 20 : 0)
         : difficulty == RUN_TRAINER_UNFAIR ? (boss ? 50 : 10) : 0;
+}
+
+void GetRunTrainerSpecialSlots(u16 trainerId, u32 count, u32 protectedSlot, u32 *legendarySlot, u32 *megaSlot)
+{
+    u32 chance = GetRunTrainerSpecialChance(trainerId);
+    u16 partner = GetRunTrainerPartner(trainerId);
     u8 available[PARTY_SIZE];
     u32 eligible = 0;
     *legendarySlot = *megaSlot = PARTY_SIZE;
@@ -110,6 +154,20 @@ void GetRunTrainerSpecialSlots(u16 trainerId, u32 count, u32 protectedSlot, u32 
             available[eligible++] = i;
     if (!FlagGet(FLAG_RUN_RULE_TRAINERS) || !eligible)
         return;
+    if (partner != TRAINER_NONE)
+    {
+        // One legendary and one Mega roll per battle; when both hit, each trainer gets one.
+        u16 low = min(trainerId, partner), high = max(trainerId, partner);
+        u16 first = GetPairFirstTrainer(trainerId, partner);
+        chance = max(chance, GetRunTrainerSpecialChance(partner));
+        bool32 legendary = RunRandomizerHash(0x515, low, high) % 100 < chance;
+        bool32 mega = RunRandomizerHash(0x516, low, high) % 100 < chance;
+        if (legendary && trainerId == first)
+            *legendarySlot = available[RunRandomizerHash(0x510, trainerId, 1) % eligible];
+        if (mega && trainerId == (legendary ? (first == low ? high : low) : first))
+            *megaSlot = available[RunRandomizerHash(0x511, trainerId, 1) % eligible];
+        return;
+    }
     if (RunRandomizerHash(0x510, trainerId, 0) % 100 < chance)
     {
         u32 choice = RunRandomizerHash(0x510, trainerId, 1) % eligible;

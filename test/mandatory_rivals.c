@@ -21,7 +21,7 @@ extern const u8 Route104_EventScript_RearmRival[];
 
 TEST("Mandatory rivals gate onward exits with every early travel and story combination")
 {
-    const u16 maps[] = {MAP_OLDALE_TOWN, MAP_ROUTE104, MAP_ROUTE110, MAP_ROUTE119, MAP_ROUTE118, MAP_LILYCOVE_CITY};
+    const u16 maps[] = {MAP_OLDALE_TOWN, MAP_ROUTE104, MAP_ROUTE110, MAP_LILYCOVE_CITY};
     const u16 flags[] = {FLAG_RUN_RULE_EARLY_SURF, FLAG_RUN_RULE_EARLY_FLY, FLAG_RUN_RULE_REMOVE_STORY};
     for (u32 options = 0; options < 8; options++)
     {
@@ -32,14 +32,21 @@ TEST("Mandatory rivals gate onward exits with every early travel and story combi
         for (u32 i = 0; i < ARRAY_COUNT(maps); i++)
         {
             const struct MapLayout *layout = Overworld_GetMapHeaderByGroupAndId(MAP_GROUP(maps[i]), MAP_NUM(maps[i]))->mapLayout;
-            u32 rival = i < 4 ? i + 1 : i;
-            s16 x = i == 5 ? 30 : i == 3 || i == 4 ? layout->width - 1 : 0;
+            u32 rival = i < 3 ? i + 1 : 5;
+            s16 x = i == 3 ? 30 : 0;
             s16 y = i == 1 ? layout->height - 1 : 0;
-            s16 nextX = x + (i >= 3 ? 1 : i == 0 ? -1 : 0);
+            s16 nextX = x + (i == 3 ? 1 : i == 0 ? -1 : 0);
             s16 nextY = y + (i == 1 ? 1 : i == 2 ? -1 : 0);
             EXPECT_EQ(GetMandatoryRivalBoundary(maps[i], x, y, nextX, nextY), rival);
             EXPECT_EQ(GetMandatoryRivalBoundary(maps[i], nextX, nextY, x, y), 0);
             EXPECT_EQ(GetMandatoryRivalBoundary(maps[i], x, y, x, y), 0);
+        }
+        // Fortree's own rival trigger gates Route 119; Route 123's ledges are gated by the reverse-hop rules.
+        for (u32 i = 0; i < 2; i++)
+        {
+            u16 map = i ? MAP_ROUTE118 : MAP_ROUTE119;
+            s16 width = Overworld_GetMapHeaderByGroupAndId(MAP_GROUP(map), MAP_NUM(map))->mapLayout->width;
+            EXPECT_EQ(GetMandatoryRivalBoundary(map, width - 1, 0, width, 0), 0);
         }
         FlagSet(FLAG_DEFEATED_RIVAL_ROUTE103);
         FlagSet(FLAG_DEFEATED_RIVAL_ROUTE_104);

@@ -8,7 +8,10 @@
 #include "script.h"
 #include "test/test.h"
 #include "constants/event_objects.h"
+#include "constants/flags.h"
+#include "constants/maps.h"
 #include "constants/metatile_behaviors.h"
+#include "constants/vars.h"
 
 static void InitLedgeField(struct MapLayout *layout, struct Tileset *tileset, const u16 *attributes)
 {
@@ -117,5 +120,48 @@ TEST("Reverse ledges reject blocked water occupied and out of map landings acros
     gObjectEvents[1].active = FALSE;
     MapGridSetMetatileIdAt(12, MAP_OFFSET, 1 | MAPGRID_IMPASSABLE);
     EXPECT(!CanReverseLedgeHop(12, MAP_OFFSET, DIR_NORTH));
+    gMapHeader = savedMap;
+}
+
+TEST("Reverse ledges stay one-way on sequence-breaking routes until the area ahead is reached")
+{
+    static const u16 ledges[] = {MB_JUMP_NORTH, MB_JUMP_SOUTH, MB_JUMP_EAST, MB_JUMP_WEST};
+    static const struct { u16 map; u8 gatedDirections; } routes[] = {
+        {MAP_ROUTE112, 1 << DIR_WEST},
+        {MAP_ROUTE115, (1 << DIR_NORTH) | (1 << DIR_EAST)},
+        {MAP_ROUTE123, 1 << DIR_EAST},
+    };
+    struct MapHeader savedMap = gMapHeader;
+    struct WarpData savedLocation = gSaveBlock1Ptr->location;
+    struct MapLayout layout;
+    struct Tileset tileset;
+    u16 attributes[] = {MB_NORMAL, MB_JUMP_SOUTH};
+    InitLedgeField(&layout, &tileset, attributes);
+    for (u32 i = 0; i < ARRAY_COUNT(routes); i++)
+    {
+        InitEventData();
+        gSaveBlock1Ptr->location.mapGroup = MAP_GROUP(routes[i].map);
+        gSaveBlock1Ptr->location.mapNum = MAP_NUM(routes[i].map);
+        for (u32 reached = 0; reached < 2; reached++)
+        {
+            // Only this route's own progress opens it.
+            if (reached && routes[i].map == MAP_ROUTE112)
+                FlagSet(FLAG_VISITED_LAVARIDGE_TOWN);
+            else if (reached && routes[i].map == MAP_ROUTE115)
+                FlagSet(FLAG_VISITED_FALLARBOR_TOWN);
+            else if (reached)
+                VarSet(VAR_ROUTE119_STATE, 1);
+            for (enum Direction direction = DIR_SOUTH; direction <= DIR_EAST; direction++)
+            {
+                s16 x = 12, y = 12;
+                MoveCoords(direction, &x, &y);
+                attributes[1] = ledges[direction - 1];
+                MapGridSetMetatileIdAt(x, y, 1 | MAPGRID_IMPASSABLE);
+                EXPECT_EQ(CanReverseLedgeHop(x, y, direction), reached || !(routes[i].gatedDirections & (1 << direction)));
+                MapGridSetMetatileIdAt(x, y, 0);
+            }
+        }
+    }
+    gSaveBlock1Ptr->location = savedLocation;
     gMapHeader = savedMap;
 }

@@ -51,14 +51,6 @@ u32 GetMandatoryRivalBoundary(u16 map, s16 fromX, s16 fromY, s16 toX, s16 toY)
         if (fromY >= 0 && toY < 0)
             rival = 3;
         break;
-    case MAP_ROUTE119:
-    case MAP_ROUTE118:
-    {
-        const struct MapLayout *layout = Overworld_GetMapHeaderByGroupAndId(MAP_GROUP(map), MAP_NUM(map))->mapLayout;
-        if (fromX < layout->width && toX >= layout->width)
-            rival = 4;
-        break;
-    }
     case MAP_LILYCOVE_CITY:
         if (fromX <= 30 && toX > 30)
             rival = 5;

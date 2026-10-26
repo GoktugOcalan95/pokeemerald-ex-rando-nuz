@@ -1,5 +1,7 @@
 #include "global.h"
 #include "bike.h"
+#include "event_data.h"
+#include "mandatory_rivals.h"
 #include "mach_bike_assist.h"
 #include "main.h"
 #include "event_object_movement.h"
@@ -12,6 +14,7 @@
 #include "sound.h"
 #include "wild_encounter.h"
 #include "wild_encounter_ow.h"
+#include "constants/maps.h"
 #include "constants/songs.h"
 
 // this file's functions
@@ -1295,6 +1298,22 @@ bool8 IsPlayerNotUsingAcroBikeOnBumpySlope(void)
         return TRUE;
 }
 
+// These ledges are the only barrier keeping the bike from reaching an area ahead of its intended route.
+static bool32 IsReverseLedgeHopGated(enum Direction direction)
+{
+    switch ((gSaveBlock1Ptr->location.mapGroup << 8) | gSaveBlock1Ptr->location.mapNum)
+    {
+    case MAP_ROUTE112:
+        return direction == DIR_WEST && !FlagGet(FLAG_VISITED_LAVARIDGE_TOWN);
+    case MAP_ROUTE115:
+        return (direction == DIR_NORTH || direction == DIR_EAST) && !FlagGet(FLAG_VISITED_FALLARBOR_TOWN);
+    case MAP_ROUTE123:
+        return direction == DIR_EAST && !HasWonMandatoryRival(4);
+    default:
+        return FALSE;
+    }
+}
+
 bool32 CanReverseLedgeHop(s16 x, s16 y, enum Direction direction)
 {
     struct ObjectEvent landingPlayer;
@@ -1304,7 +1323,8 @@ bool32 CanReverseLedgeHop(s16 x, s16 y, enum Direction direction)
      || gPlayerAvatar.acroBikeState != ACRO_STATE_BUNNY_HOP
      || !Overworld_IsBikingAllowed()
      || direction < DIR_SOUTH || direction > DIR_EAST
-     || GetLedgeJumpDirection(x, y, GetOppositeDirection(direction)) == DIR_NONE)
+     || GetLedgeJumpDirection(x, y, GetOppositeDirection(direction)) == DIR_NONE
+     || IsReverseLedgeHopGated(direction))
         return FALSE;
     MoveCoords(direction, &x, &y);
     if (GetMapBorderIdAt(x, y) != CONNECTION_NONE)

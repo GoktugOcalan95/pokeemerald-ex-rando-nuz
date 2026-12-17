@@ -54,6 +54,14 @@ TEST("Trainer difficulty applies the level IV and party size matrix to campaign 
             u32 expectedLevel = entry->lvl + (difficulty == 2 ? 1 : difficulty == 1 && !boss);
             if (difficulty == RUN_TRAINER_HARD && boss && entry->lvl < aceLevel)
                 expectedLevel = min(entry->lvl + 1, aceLevel - 1);
+            if (difficulty == RUN_TRAINER_HARD && i >= trainer->partySize)
+                expectedLevel = entry->lvl;
+            if (difficulty && id == TRAINER_TATE_AND_LIZA_1)
+                expectedLevel -= 1;
+            else if (difficulty && id == TRAINER_WALLY_VR_1)
+                expectedLevel += 3;
+            if (i < trainer->partySize)
+                expectedLevel = max(expectedLevel, entry->lvl);
             EXPECT_EQ(GetMonData(mon, MON_DATA_LEVEL), expectedLevel);
             EXPECT_EQ(GetMonData(mon, MON_DATA_IVS), difficulty ? TRAINER_PARTY_IVS(31, 31, 31, 31, 31, 31) : entry->iv);
             if (!randomized)
@@ -253,6 +261,8 @@ TEST("Trainer difficulty Unfair follows the highest completed progression milest
     const u16 trainers[] = {TRAINER_CALVIN_1, TRAINER_BRAWLY_1, TRAINER_WINONA_1, TRAINER_JUAN_1, TRAINER_WALLACE};
     VarSet(VAR_RUN_RULE_DIFFICULTY, RUN_TRAINER_UNFAIR);
     u32 tier = 0;
+    // The eight-badge tier is deliberately below the Winona tier.
+    static const u8 bonuses[] = {1, 2, 3, 2, 5};
     for (u32 i = 0; i <= ARRAY_COUNT(milestones); i++)
         PARAMETRIZE { tier = i; }
     {
@@ -262,8 +272,89 @@ TEST("Trainer difficulty Unfair follows the highest completed progression milest
             FlagSet(milestones[tier - 1]);
         for (u32 i = 0; i < ARRAY_COUNT(trainers); i++)
         {
-            EXPECT_EQ(GetRunTrainerLevel(trainers[i], 10), 11 + tier);
+            EXPECT_EQ(GetRunTrainerLevel(trainers[i], 10), 10 + bonuses[tier]);
             EXPECT_EQ(GetRunTrainerLevel(trainers[i], 99), 100);
         }
+    }
+}
+
+TEST("Trainer difficulty Hard and Unfair retune rival, Wally and Tate & Liza levels")
+{
+    const u16 badges[] = {FLAG_BADGE01_GET, FLAG_BADGE02_GET, FLAG_BADGE06_GET, FLAG_BADGE08_GET};
+    u16 trainer = 0, badge = 0;
+    u32 hard = 0, unfair = 0;
+    PARAMETRIZE { trainer = TRAINER_MAY_RUSTBORO_MUDKIP; badge = FLAG_BADGE01_GET; hard = 17; unfair = 18; }
+    PARAMETRIZE { trainer = TRAINER_BRENDAN_ROUTE_110_TREECKO; badge = FLAG_BADGE02_GET; hard = 22; unfair = 24; }
+    PARAMETRIZE { trainer = TRAINER_MAY_LILYCOVE_TORCHIC; badge = FLAG_BADGE06_GET; hard = 40; unfair = 43; }
+    PARAMETRIZE { trainer = TRAINER_TATE_AND_LIZA_1; badge = FLAG_BADGE06_GET; hard = 42; unfair = 44; }
+    PARAMETRIZE { trainer = TRAINER_WALLY_VR_1; badge = FLAG_BADGE08_GET; hard = 48; unfair = 50; }
+    for (u32 i = 0; i < ARRAY_COUNT(badges); i++)
+        FlagClear(badges[i]);
+    FlagClear(FLAG_IS_CHAMPION);
+    FlagClear(FLAG_RUN_RULE_TRAINERS);
+    FlagSet(badge);
+    gBattleTypeFlags = BATTLE_TYPE_TRAINER;
+    VarSet(VAR_RUN_RULE_DIFFICULTY, RUN_TRAINER_HARD);
+    EXPECT(CreateRunTrainerParty(gParties[B_TRAINER_OPPONENT_A], trainer));
+    u32 hardAce = 0;
+    for (u32 i = 0; i < PARTY_SIZE; i++)
+        hardAce = max(hardAce, GetMonData(&gParties[B_TRAINER_OPPONENT_A][i], MON_DATA_LEVEL));
+    VarSet(VAR_RUN_RULE_DIFFICULTY, RUN_TRAINER_UNFAIR);
+    EXPECT(CreateRunTrainerParty(gParties[B_TRAINER_OPPONENT_A], trainer));
+    u32 unfairAce = 0;
+    for (u32 i = 0; i < PARTY_SIZE; i++)
+        unfairAce = max(unfairAce, GetMonData(&gParties[B_TRAINER_OPPONENT_A][i], MON_DATA_LEVEL));
+    EXPECT_EQ(hardAce, hard);
+    EXPECT_EQ(unfairAce, unfair);
+    FlagClear(badge);
+}
+
+TEST("Trainer difficulty Hard and Unfair evolve the Lilycove rival starter to its final stage")
+{
+    const u16 trainers[] = {TRAINER_MAY_LILYCOVE_TREECKO, TRAINER_BRENDAN_LILYCOVE_TORCHIC, TRAINER_MAY_LILYCOVE_MUDKIP};
+    const u16 finals[] = {SPECIES_BLAZIKEN, SPECIES_SWAMPERT, SPECIES_SCEPTILE};
+    u32 difficulty = 0;
+    bool32 randomized = FALSE;
+    for (u32 d = RUN_TRAINER_HARD; d <= RUN_TRAINER_UNFAIR; d++)
+        for (u32 r = 0; r < 2; r++)
+            PARAMETRIZE { difficulty = d; randomized = r; }
+    if (randomized)
+        FlagSet(FLAG_RUN_RULE_TRAINERS);
+    else
+        FlagClear(FLAG_RUN_RULE_TRAINERS);
+    gBattleTypeFlags = BATTLE_TYPE_TRAINER;
+    for (u32 t = 0; t < ARRAY_COUNT(trainers); t++)
+    {
+        u32 starterSlot = GetRunTrainer(trainers[t])->partySize - 1;
+        VarSet(VAR_RUN_RULE_DIFFICULTY, RUN_TRAINER_NORMAL);
+        u16 base = GetRunTrainer(trainers[t])->party[starterSlot].species;
+        if (randomized)
+        {
+            EXPECT(CreateRunTrainerParty(gParties[B_TRAINER_OPPONENT_A], trainers[t]));
+            base = GetMonData(&gParties[B_TRAINER_OPPONENT_A][starterSlot], MON_DATA_SPECIES);
+        }
+        VarSet(VAR_RUN_RULE_DIFFICULTY, difficulty);
+        EXPECT(CreateRunTrainerParty(gParties[B_TRAINER_OPPONENT_A], trainers[t]));
+        u16 raised = GetMonData(&gParties[B_TRAINER_OPPONENT_A][starterSlot], MON_DATA_SPECIES);
+        if (!randomized)
+        {
+            EXPECT_EQ(raised, finals[t]);
+            continue;
+        }
+        const struct Evolution *evolutions = GetSpeciesEvolutions(base);
+        u32 eligible = 0;
+        bool32 evolved = FALSE;
+        for (u32 i = 0; evolutions != NULL && evolutions[i].method != EVOLUTIONS_END; i++)
+        {
+            if (IsRandomizerSpeciesEligible(evolutions[i].targetSpecies))
+            {
+                eligible++;
+                evolved |= evolutions[i].targetSpecies == raised;
+            }
+        }
+        if (eligible)
+            EXPECT(evolved);
+        else
+            EXPECT_EQ(raised, base);
     }
 }

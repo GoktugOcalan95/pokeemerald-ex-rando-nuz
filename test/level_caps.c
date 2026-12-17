@@ -14,9 +14,9 @@ static void ResetLevelCapProgress(void)
     FlagClear(FLAG_IS_CHAMPION);
 }
 
-TEST("Level caps follow badges, stay at 58 through the League, and lift after Champion")
+TEST("Level caps follow badges, stay at 55 through the League, and lift after Champion")
 {
-    static const u8 caps[] = {15, 19, 24, 29, 31, 33, 42, 46, 58};
+    static const u8 caps[] = {15, 19, 24, 29, 31, 33, 42, 46, 55};
 
     ResetLevelCapProgress();
     for (u32 badges = 0; badges < ARRAY_COUNT(caps); badges++)

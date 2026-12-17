@@ -98,6 +98,22 @@ u16 GetRunTrainerSpecies(u16 trainerId, u32 slot, u16 original)
     return PickRandomizerSpecies(FALSE, TRAINER_SPECIES_DOMAIN, trainerId, slot, SPECIES_NONE, SPECIES_NONE);
 }
 
+static bool32 IsLilycoveRival(u16 trainerId)
+{
+    switch (trainerId)
+    {
+    case TRAINER_BRENDAN_LILYCOVE_TREECKO:
+    case TRAINER_BRENDAN_LILYCOVE_TORCHIC:
+    case TRAINER_BRENDAN_LILYCOVE_MUDKIP:
+    case TRAINER_MAY_LILYCOVE_TREECKO:
+    case TRAINER_MAY_LILYCOVE_TORCHIC:
+    case TRAINER_MAY_LILYCOVE_MUDKIP:
+        return TRUE;
+    default:
+        return FALSE;
+    }
+}
+
 bool32 CreateRunTrainerParty(struct Pokemon *party, u16 trainerId)
 {
     if (!IsRunTrainerBattle(trainerId) || (!FlagGet(FLAG_RUN_RULE_TRAINERS) && GetRunTrainerDifficulty() == RUN_TRAINER_NORMAL))
@@ -146,7 +162,17 @@ bool32 CreateRunTrainerParty(struct Pokemon *party, u16 trainerId)
             originalSlot = starterSlot;
         struct TrainerMon entry = source->party[originalSlot];
         u16 megaStone = ITEM_NONE;
-        entry.lvl = GetRunTrainerLevel(trainerId, entry.lvl);
+        // Hard and Unfair raise this rival's starter past its final evolution level.
+        if (i == protectedSlot && GetRunTrainerDifficulty() != RUN_TRAINER_NORMAL && IsLilycoveRival(trainerId))
+        {
+            const struct Evolution *evolutions = GetSpeciesEvolutions(entry.species);
+            if (evolutions != NULL)
+                entry.species = evolutions[0].targetSpecies;
+        }
+        if (i < originalCount)
+            entry.lvl = GetRunTrainerLevel(trainerId, entry.lvl);
+        else
+            entry.lvl = GetRunTrainerPaddedLevel(trainerId, entry.lvl);
         if (GetRunTrainerDifficulty() != RUN_TRAINER_NORMAL)
             entry.iv = TRAINER_PARTY_IVS(31, 31, 31, 31, 31, 31);
         if (FlagGet(FLAG_RUN_RULE_TRAINERS))

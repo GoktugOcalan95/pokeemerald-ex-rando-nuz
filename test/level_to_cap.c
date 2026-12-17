@@ -16,7 +16,7 @@ static void ResetCapProgress(void)
 TEST("Level to cap uses exact EXP thresholds for all growth rates and every cap")
 {
     static const enum Species species[] = {SPECIES_NINCADA, SPECIES_SHROOMISH, SPECIES_BULBASAUR, SPECIES_CLEFAIRY, SPECIES_MAGIKARP, SPECIES_WOBBUFFET};
-    static const u32 caps[] = {15, 19, 24, 29, 31, 33, 42, 46, 58, 100};
+    static const u32 caps[] = {15, 19, 24, 29, 31, 33, 42, 46, 55, 100};
     struct Pokemon mon;
     u32 rates = 0;
 

@@ -99,15 +99,50 @@ u32 GetRunTrainerPartySize(u16 trainerId, u32 originalCount)
     return count;
 }
 
+// These rivals and Wally sit far below the level cap, while Tate & Liza are the hardest gym.
+static s32 GetFightLevelAdjustment(u16 trainerId)
+{
+    switch (trainerId)
+    {
+    case TRAINER_BRENDAN_RUSTBORO_TREECKO:
+    case TRAINER_BRENDAN_RUSTBORO_TORCHIC:
+    case TRAINER_BRENDAN_RUSTBORO_MUDKIP:
+    case TRAINER_MAY_RUSTBORO_TREECKO:
+    case TRAINER_MAY_RUSTBORO_TORCHIC:
+    case TRAINER_MAY_RUSTBORO_MUDKIP:
+    case TRAINER_BRENDAN_ROUTE_110_TREECKO:
+    case TRAINER_BRENDAN_ROUTE_110_TORCHIC:
+    case TRAINER_BRENDAN_ROUTE_110_MUDKIP:
+    case TRAINER_MAY_ROUTE_110_TREECKO:
+    case TRAINER_MAY_ROUTE_110_TORCHIC:
+    case TRAINER_MAY_ROUTE_110_MUDKIP:
+        return 2;
+    case TRAINER_BRENDAN_LILYCOVE_TREECKO:
+    case TRAINER_BRENDAN_LILYCOVE_TORCHIC:
+    case TRAINER_BRENDAN_LILYCOVE_MUDKIP:
+    case TRAINER_MAY_LILYCOVE_TREECKO:
+    case TRAINER_MAY_LILYCOVE_TORCHIC:
+    case TRAINER_MAY_LILYCOVE_MUDKIP:
+        return 6;
+    case TRAINER_WALLY_VR_1:
+        return 3;
+    case TRAINER_TATE_AND_LIZA_1:
+        return -1;
+    default:
+        return 0;
+    }
+}
+
 u32 GetRunTrainerLevel(u16 trainerId, u32 level)
 {
     u32 difficulty = GetRunTrainerDifficulty();
+    u32 authored = level;
     if (difficulty == RUN_TRAINER_UNFAIR)
     {
         if (FlagGet(FLAG_IS_CHAMPION))
             level += 5;
         else if (FlagGet(FLAG_BADGE08_GET))
-            level += 4;
+            level += 2;
         else if (FlagGet(FLAG_BADGE06_GET))
             level += 3;
         else if (FlagGet(FLAG_BADGE02_GET))
@@ -131,7 +166,18 @@ u32 GetRunTrainerLevel(u16 trainerId, u32 level)
         else
             level++;
     }
+    // Fight adjustments never take authored slots below their vanilla level.
+    if (difficulty != RUN_TRAINER_NORMAL)
+        level = max(level + GetFightLevelAdjustment(trainerId), authored);
     return min(level, MAX_LEVEL);
+}
+
+u32 GetRunTrainerPaddedLevel(u16 trainerId, u32 level)
+{
+    if (GetRunTrainerDifficulty() != RUN_TRAINER_HARD)
+        return GetRunTrainerLevel(trainerId, level);
+    // Hard's extra slots skip the difficulty bump so padding adds numbers, not levels.
+    return min(level + GetFightLevelAdjustment(trainerId), MAX_LEVEL);
 }
 
 static u32 GetRunTrainerSpecialChance(u16 trainerId)

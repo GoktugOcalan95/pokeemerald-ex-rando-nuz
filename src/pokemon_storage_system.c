@@ -587,6 +587,7 @@ enum {
     LTC_MOVE_LOOP,
     LTC_LEARNED_MSG,
     LTC_REPLACE_YESNO,
+    LTC_FADE_TO_MOVES,
     LTC_FORGOT_MSG,
     LTC_EVO_CHECK,
     LTC_NO_EFFECT,
@@ -2128,6 +2129,15 @@ static void SetPokeStorageTask(TaskFunc newFunc)
     sStorage->state = 0;
 }
 
+// Exits the PC when setup runs out of memory, returning a Level to Cap mon borrowed into the party first.
+static void AbortPokeStorageInit(void)
+{
+    StorageLevelCap_Finish();
+    sPcLevelToCap.resuming = FALSE;
+    sStorage->screenChangeType = SCREEN_CHANGE_EXIT_BOX;
+    SetPokeStorageTask(Task_ChangeScreen);
+}
+
 static void Task_InitPokeStorage(u8 taskId)
 {
     switch (sStorage->state)
@@ -2163,7 +2173,7 @@ static void Task_InitPokeStorage(u8 taskId)
     case 1:
         if (!InitPokeStorageWindows())
         {
-            SetPokeStorageTask(Task_ChangeScreen);
+            AbortPokeStorageInit();
             return;
         }
         break;
@@ -2188,7 +2198,7 @@ static void Task_InitPokeStorage(u8 taskId)
     case 5:
         if (!MultiMove_Init())
         {
-            SetPokeStorageTask(Task_ChangeScreen);
+            AbortPokeStorageInit();
             return;
         }
         else
@@ -3805,9 +3815,15 @@ static void Task_LevelMonToCap(u8 taskId)
             break;
         case 0:
             ClearLevelToCapWindow();
-            LevelToCapChangeScreen(SCREEN_CHANGE_LEVEL_TO_CAP_MOVE, LTC_FORGOT_MSG);
+            BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
+            sStorage->state = LTC_FADE_TO_MOVES;
             break;
         }
+        break;
+
+    case LTC_FADE_TO_MOVES:
+        if (!UpdatePaletteFade())
+            LevelToCapChangeScreen(SCREEN_CHANGE_LEVEL_TO_CAP_MOVE, LTC_FORGOT_MSG);
         break;
 
     case LTC_FORGOT_MSG:
@@ -3867,8 +3883,7 @@ static void Task_LevelMonToCap(u8 taskId)
         {
             DestroyAllPartyMonIcons();
             CreatePartyMonsSprites(TRUE);
-            SetPartySlotTilemaps();
-            TilemapUtil_Update(TILEMAPID_PARTY_MENU);
+            UpdatePartySlotColors();
         }
         TryRefreshDisplayMon();
         RefreshDisplayMonData();

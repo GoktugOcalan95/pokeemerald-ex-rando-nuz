@@ -88,6 +88,28 @@ static const u16 sPresentActors[] =
     FLAG_HIDE_MOSSDEEP_CITY_STEVENS_HOUSE_STEVEN,
 };
 
+// Story milestones marked done at run start; the events behind them never happen.
+static const u16 sPresetStoryFlags[] =
+{
+    FLAG_RETURNED_DEVON_GOODS,
+    FLAG_DELIVERED_DEVON_GOODS,
+    FLAG_TEAM_AQUA_ESCAPED_IN_SUBMARINE,
+    FLAG_KYOGRE_ESCAPED_SEAFLOOR_CAVERN,
+    FLAG_DEFEATED_EVIL_TEAM_MT_CHIMNEY,
+};
+
+bool32 IsRemoveStoryPresetFlag(u16 flag)
+{
+    if (!FlagGet(FLAG_RUN_RULE_REMOVE_STORY))
+        return FALSE;
+    for (u32 i = 0; i < ARRAY_COUNT(sPresetStoryFlags); i++)
+    {
+        if (sPresetStoryFlags[i] == flag)
+            return TRUE;
+    }
+    return FALSE;
+}
+
 void InitRemoveStory(void)
 {
     FlagSet(FLAG_HIDE_REMOVE_STORY_MUSEUM_ITEM);
@@ -98,11 +120,8 @@ void InitRemoveStory(void)
     for (u32 i = 0; i < ARRAY_COUNT(sPresentActors); i++)
         FlagClear(sPresentActors[i]);
     FlagClear(FLAG_HIDE_REMOVE_STORY_MUSEUM_ITEM);
-    FlagSet(FLAG_RETURNED_DEVON_GOODS);
-    FlagSet(FLAG_DELIVERED_DEVON_GOODS);
-    FlagSet(FLAG_TEAM_AQUA_ESCAPED_IN_SUBMARINE);
-    FlagSet(FLAG_KYOGRE_ESCAPED_SEAFLOOR_CAVERN);
-    FlagSet(FLAG_DEFEATED_EVIL_TEAM_MT_CHIMNEY);
+    for (u32 i = 0; i < ARRAY_COUNT(sPresetStoryFlags); i++)
+        FlagSet(sPresetStoryFlags[i]);
     VarSet(VAR_PETALBURG_WOODS_STATE, 1);
     VarSet(VAR_ROUTE116_STATE, 2);
     VarSet(VAR_RUSTURF_TUNNEL_STATE, 3);

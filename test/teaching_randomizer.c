@@ -10,6 +10,7 @@
 #include "pokemon.h"
 #include "random.h"
 #include "save.h"
+#include "script_menu.h"
 #include "string_util.h"
 #include "teaching_randomizer.h"
 #include "text.h"
@@ -205,7 +206,7 @@ TEST("Teaching randomizer move descriptions and Frontier labels fit their window
             EXPECT_LE(windows[w].x + width, windows[w].width);
             EXPECT_LE(windows[w].y + height, windows[w].height);
         }
-        EXPECT_LE(GetStringWidth(FONT_SMALL, GetMoveName(move), 0), 86);
+        EXPECT_LE(GetStringWidth(FONT_SMALL, GetMoveName(move), 0), 80); // Frontier tutor list clears to 82
     }
     for (u32 tutor = 0; tutor < 2; tutor++)
     {
@@ -214,7 +215,7 @@ TEST("Teaching randomizer move descriptions and Frontier labels fit their window
         for (u32 i = 0; i < 10; i++)
         {
             EXPECT_EQ(items[i].id, i);
-            EXPECT(GetStringWidth(FONT_NORMAL, items[i].name, 0) <= 112);
+            EXPECT_LE(ConvertPixelWidthToTileWidth(GetStringWidth(FONT_NORMAL, items[i].name, 0)), 14);
         }
     }
     for (u32 i = 1; i <= GetActiveTMCount(); i++)

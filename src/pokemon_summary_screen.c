@@ -2040,6 +2040,7 @@ static void Task_ChangeSummaryMon(u8 taskId)
         {
             sMonSummaryScreen->skillsPageMode = SUMMARY_SKILLS_MODE_STATS;
             ChangeStatLabel(SUMMARY_SKILLS_MODE_STATS);
+            ShowUtilityPrompt(SUMMARY_SKILLS_MODE_STATS);
         }
 
         if (P_SUMMARY_SCREEN_MOVE_RELEARNER && IS_MOVE_PAGE(sMonSummaryScreen->currPageIndex))

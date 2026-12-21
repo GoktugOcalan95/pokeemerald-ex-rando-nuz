@@ -4427,7 +4427,7 @@ static void Cmd_removeitem(void)
     BtlController_EmitSetMonData(battler, B_COMM_TO_CONTROLLER, REQUEST_HELDITEM_BATTLE, 0, sizeof(gBattleMons[battler].item), &gBattleMons[battler].item);
     MarkBattlerForControllerExec(battler);
 
-    ClearBattlerItemEffectHistory(battler);
+    RecordItemEffectBattle(battler, HOLD_EFFECT_NONE); // Also forgets the item the AI saw
     scriptQueued = TrySymbiosis(battler, itemId, cmd->nextInstr);
     if (TryCheekPouch(battler, itemId, scriptQueued ? gBattlescriptCurrInstr : cmd->nextInstr))
         scriptQueued = TRUE;

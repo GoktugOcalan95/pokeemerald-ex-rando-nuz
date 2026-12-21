@@ -4979,7 +4979,7 @@ static enum MoveEndResult MoveEndThirdMoveBlock(struct BattleCalcValues *cv)
                 sizeof(gBattleMons[cv->battlerAtk].item),
                 &gBattleMons[cv->battlerAtk].item);
             MarkBattlerForControllerExec(cv->battlerAtk);
-            ClearBattlerItemEffectHistory(cv->battlerAtk);
+            RecordItemEffectBattle(cv->battlerAtk, HOLD_EFFECT_NONE);
 
             if (!TrySymbiosis(cv->battlerAtk, item, NULL))
                 result = MOVEEND_RESULT_RUN_SCRIPT;

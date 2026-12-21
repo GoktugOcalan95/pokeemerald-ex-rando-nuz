@@ -3,5 +3,6 @@
 
 void InitRemoveStory(void);
 void RemoveStoryAfterRoxanne(void);
+bool32 IsRemoveStoryPresetFlag(u16 flag);
 
 #endif

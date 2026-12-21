@@ -77,7 +77,8 @@ bool32 CanTerastallize(enum BattlerId battler)
     if (gBattleTypeFlags & BATTLE_TYPE_FIRST_BATTLE && !IsOnPlayerSide(battler))
         return FALSE;
 
-    if (GetBattlerTrainer(battler) == B_TRAINER_PLAYER
+    // Rentals (Battle Factory, Slateport Battle Tent) can't take Tera Shards, so only the Orb gates them, as it does the opponents.
+    if (GetBattlerTrainer(battler) == B_TRAINER_PLAYER && !(gBattleTypeFlags & BATTLE_TYPE_FACTORY)
      && !GetMonData(GetBattlerMon(battler), MON_DATA_TERA_UNLOCKED))
         return FALSE;
 

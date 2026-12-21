@@ -26,6 +26,7 @@
 #include "string_util.h"
 #include "strings.h"
 #include "task.h"
+#include "trainer_randomizer.h"
 #include "wild_encounter.h"
 #include "window.h"
 #include "field_name_box.h"
@@ -1794,8 +1795,9 @@ static void PopulateSpeciesFromTrainerParty(int matchCallId, u8 *destStr)
     trainerId = GetLastBeatenRematchTrainerId(sMatchCallTrainers[matchCallId].trainerId);
     party = GetTrainerPartyFromId(trainerId);
     monId = Random() % GetTrainerPartySizeFromId(trainerId);
+    // Under the trainer randomizer this matches the ordinary slots; special slots (legendary, Mega) may differ.
     if (party != NULL)
-        speciesName = GetSpeciesName(party[monId].species);
+        speciesName = GetSpeciesName(GetRunTrainerSpecies(trainerId, monId, party[monId].species));
     else
         speciesName = GetSpeciesName(SPECIES_NONE);
 

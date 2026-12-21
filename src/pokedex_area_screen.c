@@ -303,7 +303,8 @@ static void FindMapsWithMon(enum Species species)
 
     // Check if this species should be hidden from the area map.
     // This only applies to Wynaut, to hide the encounters on Mirage Island.
-    for (i = 0; i < ARRAY_COUNT(sSpeciesHiddenFromAreaScreen); i++)
+    // Randomized encounters can put Wynaut on ordinary routes.
+    for (i = 0; i < ARRAY_COUNT(sSpeciesHiddenFromAreaScreen) && !FlagGet(FLAG_RUN_RULE_ENCOUNTERS); i++)
     {
         if (sSpeciesHiddenFromAreaScreen[i] == species)
             return;
@@ -365,7 +366,7 @@ static void FindMapsWithMon(enum Species species)
     for (i = 0; i < ROAMER_COUNT; i++)
     {
         roamer = &gSaveBlock1Ptr->roamer[i];
-        if (species == roamer->species && roamer->active)
+        if (IsAreaSpecies(roamer->species, species) && roamer->active)
         {
             // This is a roamer's species, show where this roamer is currently
             struct OverworldArea *roamerLocation = &sPokedexAreaScreen->overworldAreasWithMons[sPokedexAreaScreen->numOverworldAreas];

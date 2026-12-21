@@ -7,6 +7,7 @@
 #include "gym_leader_rematch.h"
 #include "match_call.h"
 #include "pokenav.h"
+#include "remove_story.h"
 #include "strings.h"
 #include "constants/region_map_sections.h"
 #include "constants/trainers.h"
@@ -987,9 +988,9 @@ static void MatchCall_BufferCallMessageText(const match_call_text_data_t *textDa
         i--;
     while (i)
     {
-        // Remove Story presets the Kyogre flag at run start; the crisis these calls describe never happens.
+        // Calls gated on a story flag Remove Story presets would describe events that never happen.
         if (textData[i].availabilityFlag != ALWAYS_AVAILABLE && FlagGet(textData[i].availabilityFlag) == TRUE
-         && !(textData[i].availabilityFlag == FLAG_KYOGRE_ESCAPED_SEAFLOOR_CAVERN && FlagGet(FLAG_RUN_RULE_REMOVE_STORY)))
+         && !IsRemoveStoryPresetFlag(textData[i].availabilityFlag))
             break;
         i--;
     }

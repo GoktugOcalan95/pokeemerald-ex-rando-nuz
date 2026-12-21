@@ -32,21 +32,21 @@ AI_SINGLE_BATTLE_TEST("Trainer AI keeps unrevealed abilities items and PP unknow
     }
 }
 
-AI_SINGLE_BATTLE_TEST("Trainer AI respects publicly revealed Air Balloon")
+AI_SINGLE_BATTLE_TEST("Trainer AI respects a revealed Air Balloon and forgets it once popped")
 {
     GIVEN {
         VarSet(VAR_RUN_RULE_DIFFICULTY, RUN_TRAINER_HARD);
         AI_FLAGS(AI_FLAG_BASIC_TRAINER);
         PLAYER(SPECIES_PIKACHU) { Item(ITEM_AIR_BALLOON); Moves(MOVE_SPLASH); }
-        OPPONENT(SPECIES_SANDSHREW) { Moves(MOVE_EARTHQUAKE, MOVE_SPLASH); }
+        OPPONENT(SPECIES_SANDSHREW) { Moves(MOVE_EARTHQUAKE, MOVE_TACKLE); }
     } WHEN {
-        TURN { MOVE(player, MOVE_SPLASH); EXPECT_MOVE(opponent, MOVE_SPLASH); }
+        TURN { MOVE(player, MOVE_SPLASH); EXPECT_MOVE(opponent, MOVE_TACKLE); }
     } THEN {
-        EXPECT_EQ(AI_DecideHoldEffectForTurn(B_BATTLER_0), HOLD_EFFECT_AIR_BALLOON);
-        SetBattlerAiData(B_BATTLER_0, gAiLogicData);
-        EXPECT_EQ(gAiLogicData->items[B_BATTLER_0], ITEM_AIR_BALLOON);
-        RecordItemEffectBattle(B_BATTLER_0, HOLD_EFFECT_NONE);
+        EXPECT_EQ(gBattleMons[B_BATTLER_0].item, ITEM_NONE);
         EXPECT_EQ(gAiPartyData->mons[B_TRAINER_PLAYER][0].item, ITEM_NONE);
+        EXPECT_EQ(gAiPartyData->mons[B_TRAINER_PLAYER][0].heldEffect, HOLD_EFFECT_NONE);
+        SetBattlerAiData(B_BATTLER_0, gAiLogicData);
+        EXPECT_EQ(gAiLogicData->items[B_BATTLER_0], ITEM_NONE);
     }
 }
 
@@ -70,6 +70,24 @@ AI_SINGLE_BATTLE_TEST("Trainer AI keeps Illusion after an unusual revealed move 
         EXPECT(!Test_ShouldFailForIllusion(SPECIES_VENUSAUR, B_BATTLER_0));
         gBattleHistory->abilities[B_BATTLER_0] = ABILITY_NONE;
         EXPECT(Test_ShouldFailForIllusion(SPECIES_VENUSAUR, B_BATTLER_0));
+    }
+}
+
+AI_SINGLE_BATTLE_TEST("Trainer AI remembers the real species once Illusion is revealed without a hit")
+{
+    GIVEN {
+        VarSet(VAR_RUN_RULE_DIFFICULTY, RUN_TRAINER_HARD);
+        AI_FLAGS(AI_FLAG_BASIC_TRAINER);
+        PLAYER(SPECIES_ZOROARK) { Ability(ABILITY_ILLUSION); Moves(MOVE_SPLASH); }
+        PLAYER(SPECIES_VENUSAUR);
+        OPPONENT(SPECIES_ALAKAZAM) { Moves(MOVE_PSYCHIC); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_SPLASH); EXPECT_MOVE(opponent, MOVE_PSYCHIC); }
+    } THEN {
+        EXPECT_NE(GetIllusionMonSpecies(B_BATTLER_0), SPECIES_NONE);
+        SetBattlerAiData(B_BATTLER_0, gAiLogicData);
+        EXPECT_EQ(gAiPartyData->mons[B_TRAINER_PLAYER][0].species, SPECIES_ZOROARK);
+        EXPECT_EQ(gAiPartyData->mons[B_TRAINER_PLAYER][0].visibleTypes[0], TYPE_DARK);
     }
 }
 

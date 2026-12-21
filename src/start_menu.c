@@ -137,6 +137,7 @@ static u8 SaveConfirmOverwriteCallback(void);
 static u8 SaveOverwriteInputCallback(void);
 static u8 SaveSavingMessageCallback(void);
 static u8 SaveDoSaveCallback(void);
+static u8 SaveWaitForChimeCallback(void);
 static u8 SaveErrorCallback(void);
 static u8 SaveReturnErrorCallback(void);
 static u8 BattlePyramidConfirmRetireCallback(void);
@@ -525,8 +526,7 @@ static void RemoveExtraStartMenuWindows(void)
 {
     if (sLocationTimeWindowId != WINDOW_NONE)
     {
-        ClearStdWindowAndFrameToTransparent(sLocationTimeWindowId, FALSE);
-        CopyWindowToVram(sLocationTimeWindowId, COPYWIN_GFX);
+        ClearStdWindowAndFrameToTransparent(sLocationTimeWindowId, TRUE); // Tilemap too, so no hollow frame lingers
         RemoveWindow(sLocationTimeWindowId);
         sLocationTimeWindowId = WINDOW_NONE;
     }
@@ -1011,6 +1011,7 @@ static bool8 BattlePyramidRetireCallback(void)
     case SAVE_IN_PROGRESS:
         return FALSE;
     case SAVE_CANCELED: // Yes (Retire from battle pyramid)
+        RemoveExtraStartMenuWindows();
         ClearDialogWindowAndFrameToTransparent(0, TRUE);
         ScriptUnfreezeObjectEvents();
         UnlockPlayerFieldControls();
@@ -1241,12 +1242,25 @@ static u8 SaveDoSaveCallback(void)
         PlaySE(SE_SAVE);
         HideSaveInfoWindow();
         HideSaveMessageWindow();
+        // The Pyramid soft-resets on success, which would cut the chime off.
+        if (CurrentBattlePyramidLocation() != PYRAMID_LOCATION_NONE)
+        {
+            sSaveDialogCallback = SaveWaitForChimeCallback;
+            return SAVE_IN_PROGRESS;
+        }
         return SAVE_SUCCESS;
     }
 
     ShowSaveMessage(gText_SaveError, SaveErrorCallback);
     SaveStartTimer();
     return SAVE_IN_PROGRESS;
+}
+
+static u8 SaveWaitForChimeCallback(void)
+{
+    if (IsSEPlaying())
+        return SAVE_IN_PROGRESS;
+    return SAVE_SUCCESS;
 }
 
 static u8 SaveErrorCallback(void)

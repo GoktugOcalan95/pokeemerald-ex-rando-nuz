@@ -102,7 +102,7 @@ TEST("Mach assistance obeys hold B Fortree and Machro switching priority")
     gMapHeader = savedMap;
 }
 
-TEST("Mach assistance cannot search through terrain or moving objects and permits cracked floors")
+TEST("Mach assistance cannot search through terrain, moving objects or cracked floor holes and permits cracked floors")
 {
     struct MapHeader savedMap = gMapHeader;
     struct MapLayout layout;
@@ -111,6 +111,8 @@ TEST("Mach assistance cannot search through terrain or moving objects and permit
     InitAssistField(&layout, &tileset, attributes);
     MapGridSetMetatileIdAt(ASSIST_X + 3, ASSIST_Y - 1, 0);
     MapGridSetMetatileIdAt(ASSIST_X + 2, ASSIST_Y, 1);
+    EXPECT_EQ(GetMachBikeAssistanceDirection(DIR_NORTH, B_BUTTON), DIR_NONE);
+    attributes[1] = MB_CRACKED_FLOOR_HOLE;
     EXPECT_EQ(GetMachBikeAssistanceDirection(DIR_NORTH, B_BUTTON), DIR_NONE);
     attributes[1] = MB_CRACKED_FLOOR;
     EXPECT_EQ(GetMachBikeAssistanceDirection(DIR_NORTH, B_BUTTON), DIR_EAST);
@@ -183,7 +185,7 @@ TEST("Mach assistance advances one ordinary tile while retaining high speed and 
     gPlayerAvatar.runningState = MOVING;
     gPlayerAvatar.bikeFrameCounter = 2;
     gPlayerAvatar.bikeSpeed = PLAYER_SPEED_FASTER;
-    gMain.heldKeys = B_BUTTON;
+    gMain.heldKeys = B_BUTTON | DPAD_UP;
     MovePlayerOnBike(DIR_NORTH, 0, B_BUTTON);
     EXPECT_EQ(gObjectEvents[0].movementActionId, GetWalkFasterMovementAction(DIR_EAST));
     EXPECT_EQ(gPlayerAvatar.bikeFrameCounter, 2);
@@ -198,6 +200,25 @@ TEST("Mach assistance advances one ordinary tile while retaining high speed and 
     MovePlayerOnBike(DIR_NORTH, 0, B_BUTTON);
     EXPECT_EQ(gPlayerAvatar.bikeSpeed, PLAYER_SPEED_STANDING);
     EXPECT_EQ(gPlayerAvatar.bikeFrameCounter, 0);
+    gMain.heldKeys = 0;
+    gMapHeader = savedMap;
+}
+
+TEST("Mach assistance does not pivot while coasting to a stop with the D-pad released")
+{
+    struct MapHeader savedMap = gMapHeader;
+    struct MapLayout layout;
+    struct Tileset tileset;
+    const u16 attributes[] = {MB_NORMAL};
+    InitAssistField(&layout, &tileset, attributes);
+    MapGridSetMetatileIdAt(ASSIST_X + 1, ASSIST_Y - 1, 0);
+    gPlayerAvatar.runningState = MOVING;
+    gPlayerAvatar.bikeFrameCounter = 2;
+    gPlayerAvatar.bikeSpeed = PLAYER_SPEED_FASTER;
+    gMain.heldKeys = B_BUTTON;
+    MovePlayerOnBike(DIR_NONE, 0, B_BUTTON);
+    EXPECT_EQ(gPlayerAvatar.bikeSpeed, PLAYER_SPEED_STANDING);
+    EXPECT_EQ((u32)gObjectEvents[0].movementDirection, DIR_NORTH);
     gMain.heldKeys = 0;
     gMapHeader = savedMap;
 }

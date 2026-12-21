@@ -616,7 +616,8 @@ static void RecordVisibleSpeciesAndTypes(enum BattlerId battler, struct AiPartyM
     if (UsesRunTrainerKnowledge() && !IsAiBattlerAware(battler))
     {
         u16 disguise = GetIllusionMonSpecies(battler);
-        if (disguise != SPECIES_NONE)
+        // Matches ShouldFailForIllusion: a revealed Illusion no longer fools the AI.
+        if (disguise != SPECIES_NONE && gBattleHistory->abilities[battler] != ABILITY_ILLUSION)
         {
             if (GetActiveGimmick(battler) != GIMMICK_TERA
                 && known->visibleTypes[0] == GetSpeciesType(known->species, 0)
@@ -723,6 +724,7 @@ void Ai_UpdateSwitchInData(enum BattlerId battler)
                 gBattleHistory->usedMoves[battler][moveIndex] = aiMon->moves[moveIndex];
         }
         aiMon->switchInCount++;
+        aiMon->isFainted = FALSE; // Revived
         aiMon->status = gBattleMons[battler].status1; // Copy status, because it could've been changed in battle.
     }
     else // If not, copy the newly switched-in mon in battle and clear battle history.
@@ -772,7 +774,8 @@ void SetBattlerAiData(enum BattlerId battler, struct AiLogicData *aiData)
         RecordVisibleSpeciesAndTypes(battler, &gAiPartyData->mons[GetBattlerTrainer(battler)][gBattlerPartyIndexes[battler]]);
     ability = aiData->abilities[battler] = AI_DecideKnownAbilityForTurn(battler);
     aiData->items[battler] = gBattleMons[battler].item;
-    if (UsesRunTrainerKnowledge() && !IsAiBattlerAware(battler) && !IsAiFlagPresent(AI_FLAG_ITEM_OMNISCIENCE))
+    if (UsesRunTrainerKnowledge() && !IsAiBattlerAware(battler) && !IsAiFlagPresent(AI_FLAG_ITEM_OMNISCIENCE)
+     && gBattleMons[battler].item != ITEM_NONE)
         aiData->items[battler] = gAiPartyData->mons[GetBattlerTrainer(battler)][gBattlerPartyIndexes[battler]].item;
     holdEffect = aiData->holdEffects[battler] = AI_DecideHoldEffectForTurn(battler);
     aiData->lastUsedMove[battler] = (gLastMoves[battler] == MOVE_UNAVAILABLE) ? MOVE_NONE : gLastMoves[battler];

@@ -516,7 +516,8 @@ static void MachBikeTransition_TrySlowDown(enum Direction direction)
 static bool32 TryMachBikeAssistance(enum Direction direction, enum Collision collision)
 {
     enum Direction side;
-    if (collision > COLLISION_OBJECT_EVENT)
+    // Coasting to a stop after the D-pad is released must not pivot the bike.
+    if (collision > COLLISION_OBJECT_EVENT || !(gMain.heldKeys & DPAD_ANY))
         return FALSE;
     side = GetMachBikeAssistanceDirection(direction, gMain.heldKeys);
     if (side == DIR_NONE || GetBikeCollision(side) != COLLISION_NONE)

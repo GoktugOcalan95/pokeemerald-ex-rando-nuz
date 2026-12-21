@@ -2723,7 +2723,8 @@ static u32 BuildScrollableMultichoiceItems(u32 menu, u32 count, struct ListMenuI
             u32 tutor = menu == SCROLL_MULTI_BF_MOVE_TUTOR_2;
             u8 *end = StringCopy(tutorNames[i], COMPOUND_STRING("{FONT_SMALL}"));
             end = StringCopy(end, GetMoveName(GetFrontierTutorMove(tutor, i)));
-            end = StringCopy(end, COMPOUND_STRING("{CLEAR_TO 86}"));
+            // 82 + "48BP" stays within the 14 tiles that fit beside the description window.
+            end = StringCopy(end, COMPOUND_STRING("{CLEAR_TO 82}"));
             end = ConvertIntToDecimalStringN(end, costs[tutor][i], STR_CONV_MODE_LEFT_ALIGN, 2);
             StringCopy(end, COMPOUND_STRING("BP{FONT_NORMAL}"));
             items[shown].name = tutorNames[i];

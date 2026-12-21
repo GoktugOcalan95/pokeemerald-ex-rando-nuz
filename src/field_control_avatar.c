@@ -700,6 +700,25 @@ static const u8 *GetInteractedWaterScript(struct MapPosition *unused1, u8 metati
     return NULL;
 }
 
+// GetInteractedWaterScript's Surf and Waterfall checks, for the probed direction instead of the facing one,
+// so the Mach Bike assist can ask about a direction the player isn't facing yet.
+static const u8 *GetAutomaticWaterScript(struct MapPosition *position, u8 metatileBehavior, enum Direction direction)
+{
+    bool32 surfing = TestPlayerAvatarFlags(PLAYER_AVATAR_FLAG_SURFING);
+
+    if (MetatileBehavior_IsFastWater(metatileBehavior) == TRUE && !surfing)
+        return NULL;
+    if (IsFieldMoveUnlocked(FIELD_MOVE_SURF) && CheckFollowerNPCFlag(FOLLOWER_NPC_FLAG_CAN_SURF)
+     && GetCollisionAtCoords(&gObjectEvents[gPlayerAvatar.objectEventId], position->x, position->y, direction) == COLLISION_ELEVATION_MISMATCH
+     && PlayerGetElevation() == ELEVATION_DEFAULT
+     && MetatileBehavior_IsSurfableFishableWater(metatileBehavior))
+        return EventScript_UseSurf;
+    if (MetatileBehavior_IsWaterfall(metatileBehavior) == TRUE && CheckFollowerNPCFlag(FOLLOWER_NPC_FLAG_CAN_WATERFALL)
+     && IsFieldMoveUnlocked(FIELD_MOVE_WATERFALL) && IsPlayerSurfingNorth() == TRUE && direction == DIR_NORTH)
+        return EventScript_UseWaterfall;
+    return NULL;
+}
+
 static const u8 *GetAutomaticHMScript(struct MapPosition *position, u8 metatileBehavior, enum Direction direction)
 {
     u8 objectEventId;
@@ -722,8 +741,8 @@ static const u8 *GetAutomaticHMScript(struct MapPosition *position, u8 metatileB
     }
     else
     {
-        script = GetInteractedWaterScript(position, metatileBehavior, direction);
-        if (script != EventScript_UseSurf && script != EventScript_UseWaterfall)
+        script = GetAutomaticWaterScript(position, metatileBehavior, direction);
+        if (script == NULL)
             return NULL;
         if (GetObjectEventIdByXY(position->x, position->y) != OBJECT_EVENTS_COUNT)
             return NULL;

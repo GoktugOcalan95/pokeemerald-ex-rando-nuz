@@ -3,7 +3,7 @@
 #include "battle_util.h"
 #include "battle_terastal.h"
 
-SINGLE_BATTLE_TEST("Tera shards gate player eligibility while enemy eligibility stays separate")
+SINGLE_BATTLE_TEST("Tera shards gate player eligibility, except for rentals, while enemy eligibility stays separate")
 {
     bool32 unlocked;
     PARAMETRIZE { unlocked = FALSE; }
@@ -16,5 +16,8 @@ SINGLE_BATTLE_TEST("Tera shards gate player eligibility while enemy eligibility 
     } THEN {
         EXPECT_EQ(CanTerastallize(GetBattlerAtPosition(B_POSITION_PLAYER_LEFT)), unlocked);
         EXPECT(CanTerastallize(GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT)));
+        // Rentals can't be unlocked with Tera Shards, so they skip the gate.
+        gBattleTypeFlags |= BATTLE_TYPE_FACTORY;
+        EXPECT(CanTerastallize(GetBattlerAtPosition(B_POSITION_PLAYER_LEFT)));
     }
 }

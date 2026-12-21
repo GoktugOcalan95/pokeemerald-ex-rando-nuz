@@ -73,6 +73,8 @@ MossdeepCity_StevensHouse_Movement_StevenReturn:
 
 MossdeepCity_StevensHouse_EventScript_BeldumPokeball::
 	lockall
+	randomizespecies VAR_TEMP_TRANSFERRED_SPECIES, SPECIES_BELDUM, MossdeepCity_StevensHouse_RandomizedGift_0 + 5, SPECIES_REWARD_GIFT, PARTY_SIZE
+	bufferspeciesname STR_VAR_2, VAR_TEMP_TRANSFERRED_SPECIES
 	msgbox MossdeepCity_StevensHouse_Text_TakeBallContainingBeldum, MSGBOX_YESNO
 	goto_if_eq VAR_RESULT, NO, MossdeepCity_StevensHouse_EventScript_LeaveBeldum
 	goto MossdeepCity_StevensHouse_EventScript_GiveBeldum
@@ -84,7 +86,6 @@ MossdeepCity_StevensHouse_EventScript_LeaveBeldum::
 	end
 
 MossdeepCity_StevensHouse_EventScript_GiveBeldum::
-	randomizespecies VAR_TEMP_TRANSFERRED_SPECIES, SPECIES_BELDUM, MossdeepCity_StevensHouse_RandomizedGift_0 + 5, SPECIES_REWARD_GIFT, PARTY_SIZE
 MossdeepCity_StevensHouse_RandomizedGift_0::
 	givemon SPECIES_BELDUM, 5
 	goto_if_eq VAR_RESULT, MON_GIVEN_TO_PARTY, MossdeepCity_StevensHouse_EventScript_SendBeldumParty
@@ -94,7 +95,7 @@ MossdeepCity_StevensHouse_RandomizedGift_0::
 
 MossdeepCity_StevensHouse_EventScript_SendBeldumParty::
 	call MossdeepCity_StevensHouse_EventScript_ReceivedBeldumFanfare
-	msgbox gText_NicknameThisPokemon, MSGBOX_YESNO
+	nicknameprompt gText_NicknameThisPokemon
 	goto_if_eq VAR_RESULT, NO, MossdeepCity_StevensHouse_EventScript_ReceivedBeldum
 	call Common_EventScript_GetGiftMonPartySlot
 	call Common_EventScript_NameReceivedPartyMon
@@ -103,7 +104,7 @@ MossdeepCity_StevensHouse_EventScript_SendBeldumParty::
 
 MossdeepCity_StevensHouse_EventScript_SendBeldumPC::
 	call MossdeepCity_StevensHouse_EventScript_ReceivedBeldumFanfare
-	msgbox gText_NicknameThisPokemon, MSGBOX_YESNO
+	nicknameprompt gText_NicknameThisPokemon
 	goto_if_eq VAR_RESULT, NO, MossdeepCity_StevensHouse_EventScript_BeldumTransferredToPC
 	call Common_EventScript_NameReceivedBoxMon
 	goto MossdeepCity_StevensHouse_EventScript_BeldumTransferredToPC
@@ -115,14 +116,12 @@ MossdeepCity_StevensHouse_EventScript_BeldumTransferredToPC::
 	end
 
 MossdeepCity_StevensHouse_EventScript_ReceivedBeldumFanfare::
-	randomizespecies VAR_TEMP_TRANSFERRED_SPECIES, SPECIES_BELDUM, MossdeepCity_StevensHouse_RandomizedGift_0 + 5, SPECIES_REWARD_GIFT, PARTY_SIZE
 	bufferspeciesname STR_VAR_2, VAR_TEMP_TRANSFERRED_SPECIES
 	removeobject LOCALID_STEVENS_HOUSE_BALL
 	playfanfare MUS_OBTAIN_ITEM
 	message MossdeepCity_StevensHouse_Text_ObtainedBeldum
 	waitmessage
 	waitfanfare
-	randomizespecies VAR_TEMP_TRANSFERRED_SPECIES, SPECIES_BELDUM, MossdeepCity_StevensHouse_RandomizedGift_0 + 5, SPECIES_REWARD_GIFT, PARTY_SIZE
 	bufferspeciesname STR_VAR_1, VAR_TEMP_TRANSFERRED_SPECIES
 	return
 
@@ -185,11 +184,11 @@ MossdeepCity_StevensHouse_Text_UnderwateCavernBetweenMossdeepSootopolis:
 MossdeepCity_StevensHouse_Text_TakeBallContainingBeldum:
 	.string "{PLAYER} checked the POKé BALL.\p"
 	.string "It contained the POKéMON\n"
-	.string "BELDUM.\p"
+	.string "{STR_VAR_2}.\p"
 	.string "Take the POKé BALL?$"
 
 MossdeepCity_StevensHouse_Text_ObtainedBeldum:
-	.string "{PLAYER} obtained a BELDUM.$"
+	.string "{PLAYER} obtained {STR_VAR_2}.$"
 
 @ Unused
 MossdeepCity_StevensHouse_Text_NoSpaceForAnotherMon:

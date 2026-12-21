@@ -14,11 +14,13 @@ Route114_FossilManiacsHouse_EventScript_FossilManiacsBrother::
 	giveitem ITEM_TM_DIG
 	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_ShowBagIsFull
 	setflag FLAG_RECEIVED_TM_DIG
+	@ The gift line promises Dig; with randomized TMs, say what the TM really teaches.
+	goto_if_set FLAG_RUN_RULE_TMS_TUTORS, Route114_FossilManiacsHouse_EventScript_ReceivedDig
 	release
 	end
 
 Route114_FossilManiacsHouse_EventScript_ReceivedDig::
-	msgbox Route114_FossilManiacsHouse_Text_DigReturnsYouToEntrance, MSGBOX_DEFAULT
+	msgbox_tm Route114_FossilManiacsHouse_Text_DigReturnsYouToEntrance, ITEM_TM_DIG, MSGBOX_DEFAULT
 	release
 	end
 

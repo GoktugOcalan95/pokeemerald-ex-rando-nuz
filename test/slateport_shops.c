@@ -309,7 +309,7 @@ TEST("Slateport shops route sellers directly when locked and offer the correct u
     ScrCmdFunc commands[256];
     u32 commandCount = gScriptCmdTableEnd - gScriptCmdTable;
     const u8 presentation[] = {SCR_OP_MESSAGE, SCR_OP_WAITMESSAGE, SCR_OP_CALL_STD,
-        SCR_OP_LOCK, SCR_OP_RELEASE, SCR_OP_FACEPLAYER, SCR_OP_WAITSTATE};
+        SCR_OP_LOCK, SCR_OP_RELEASE, SCR_OP_FACEPLAYER, SCR_OP_WAITSTATE, SCR_OP_WAITBUTTONPRESS};
     const u8 *const scripts[] = {SlateportCity_EventScript_EnergyGuru, SlateportCity_EventScript_FormShop};
     const u8 formCategories[] = {SLATEPORT_SHOP_FORMS, SLATEPORT_SHOP_MEGA, SLATEPORT_SHOP_Z,
         SLATEPORT_SHOP_TERA, SLATEPORT_SHOP_GEMS};

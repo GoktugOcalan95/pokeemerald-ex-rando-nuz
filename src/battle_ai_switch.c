@@ -95,8 +95,17 @@ static void InitializeSwitchinCandidate(enum BattlerId switchinBattler, u32 monI
             continue;
         SetBattlerStatStagesForSwitchin(switchinBattler, battlerIndex, switchinTerrain);
         SetBattlerHPChangeForSwitch(switchinBattler, battlerIndex);
+        // Like move scoring, see the foe only as revealed (Illusion, unrevealed items and moves).
+        bool32 hideUnknown = UsesRunTrainerKnowledge() && !IsAiBattlerAware(battlerIndex);
+        if (hideUnknown)
+        {
+            SaveBattlerData(battlerIndex);
+            SetBattlerData(battlerIndex);
+        }
         CalcBattlerAiMovesData(gAiLogicData, switchinBattler, battlerIndex, switchinWeather, switchinTerrain);
         CalcBattlerAiMovesData(gAiLogicData, battlerIndex, switchinBattler, switchinWeather, switchinTerrain);
+        if (hideUnknown)
+            RestoreBattlerData(battlerIndex);
     }
 
     gAiLogicData->switchInCalc = FALSE;
@@ -2008,6 +2017,12 @@ static uq4_12_t GetTypeMatchupAgainstTypes(enum BattlerId opposingBattler, enum 
     // Check type matchup
     uq4_12_t typeEffectiveness1 = UQ_4_12(1.0), typeEffectiveness2 = UQ_4_12(1.0);
     enum Type atkType1 = gBattleMons[opposingBattler].types[0], atkType2 = gBattleMons[opposingBattler].types[1];
+    if (UsesRunTrainerKnowledge() && !IsAiBattlerAware(opposingBattler))
+    {
+        const struct AiPartyMon *known = &gAiPartyData->mons[GetBattlerTrainer(opposingBattler)][gBattlerPartyIndexes[opposingBattler]];
+        atkType1 = known->visibleTypes[0];
+        atkType2 = known->visibleTypes[1];
+    }
 
     // Add each independent defensive type matchup together
     typeEffectiveness1 = uq4_12_multiply(typeEffectiveness1, (GetTypeModifier(atkType1, defType1)));

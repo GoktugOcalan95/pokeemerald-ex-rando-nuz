@@ -109,6 +109,32 @@ TEST("Party menu messages remain readable in Auto and wait for input in Instant"
     }
     EXPECT(!IsPartyMenuTextPrinterActive());
 
+    if (speed == OPTIONS_TEXT_SPEED_AUTO)
+    {
+        // A/B ends the hold early.
+        gMain.newKeys = 0;
+        taskId = DisplayPartyMenuMessage(gText_WontHaveEffect, TRUE);
+        for (u32 frame = 0; frame < 4; frame++)
+        {
+            gTasks[taskId].func(taskId);
+            ProcessDma3Requests();
+        }
+        EXPECT(IsPartyMenuTextPrinterActive());
+        gMain.newKeys = B_BUTTON;
+        gTasks[taskId].func(taskId);
+        EXPECT(!IsPartyMenuTextPrinterActive());
+
+        // Questions have no press wait, so the Yes/No box follows at once.
+        gMain.newKeys = 0;
+        taskId = DisplayPartyMenuMessage(COMPOUND_STRING("Replace a move?"), TRUE);
+        for (u32 frame = 0; frame < 4 && IsPartyMenuTextPrinterActive(); frame++)
+        {
+            gTasks[taskId].func(taskId);
+            ProcessDma3Requests();
+        }
+        EXPECT(!IsPartyMenuTextPrinterActive());
+    }
+
     DeactivateAllTextPrinters();
     FreeAllWindowBuffers();
     ResetBgsAndClearDma3BusyFlags(FALSE);

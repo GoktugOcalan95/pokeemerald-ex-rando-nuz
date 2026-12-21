@@ -18,6 +18,7 @@ bool8 IsFieldMessageBoxHidden(void);
 u8 GetFieldMessageBoxMode(void);
 void StopFieldMessage(void);
 void InitFieldMessageBox(void);
+bool8 FieldMessage_TakeAwaitingInput(void);
 void FieldMessage_StartInputWait(u16 autoDelay);
 bool8 FieldMessage_WaitForInput(void);
 

@@ -641,6 +641,8 @@ void RunTextPrinters(void)
         {
             if (currentPrinter->active)
             {
+                // Instant pages render many glyphs per frame; one window copy per frame avoids flooding the DMA3 queue.
+                bool32 needsCopy = FALSE;
                 isInstantText = IsPlayerTextSpeedInstant() || currentPrinter->printImmediately;
                 for (u32 repeat = 0; repeat < textRepeats || isInstantText; repeat++)
                 {
@@ -648,16 +650,15 @@ void RunTextPrinters(void)
                     switch (renderState)
                     {
                     case RENDER_PRINT:
-                        switch (currentPrinter->printerTemplate.type)
-                        {
-                        case WINDOW_TEXT_PRINTER:
-                            CopyWindowToVram(currentPrinter->printerTemplate.windowId, COPYWIN_GFX);
-                            break;
-                        case SPRITE_TEXT_PRINTER:
-                            break;
-                        }
+                        if (currentPrinter->printerTemplate.type == WINDOW_TEXT_PRINTER)
+                            needsCopy = TRUE;
                         if (currentPrinter->callback != NULL)
+                        {
+                            if (needsCopy)
+                                CopyWindowToVram(currentPrinter->printerTemplate.windowId, COPYWIN_GFX);
+                            needsCopy = FALSE;
                             currentPrinter->callback(&currentPrinter->printerTemplate, renderState);
+                        }
                         break;
                     case RENDER_UPDATE:
                         if (currentPrinter->callback != NULL)
@@ -674,6 +675,8 @@ void RunTextPrinters(void)
                     if (!currentPrinter->active)
                         break;
                 }
+                if (needsCopy)
+                    CopyWindowToVram(currentPrinter->printerTemplate.windowId, COPYWIN_GFX);
             }
             else
             {

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "field_message_box.h"
 #include "main.h"
 #include "menu.h"
 #include "script.h"
@@ -17,11 +18,20 @@ TEST("Text speed Auto advances page and script waits without choosing menu answe
     gTextFlags.forceMidTextSpeed = FALSE;
     gMain.newKeys = 0;
     gMain.heldKeys = 0;
+    InitFieldMessageBox();
 
     EXPECT(TextPrinterWait(&printer));
     EXPECT(TextPrinterWaitWithDownArrow(&printer));
+    // Records windows and Braille wait without a dialogue message.
+    EXPECT(ScrCmd_waitbuttonpress(&ctx));
+    EXPECT(!ctx.nativePtr());
+    EXPECT(ShowFieldMessage(COMPOUND_STRING("Auto")));
     EXPECT(ScrCmd_waitbuttonpress(&ctx));
     EXPECT(ctx.nativePtr());
+    EXPECT(ScrCmd_waitbuttonpress(&ctx));
+    EXPECT(!ctx.nativePtr());
+    StopFieldMessage();
+    DeactivateAllTextPrinters();
     EXPECT_EQ(gMain.newKeys, 0);
     EXPECT_EQ(gMain.heldKeys, 0);
     EXPECT_EQ(Menu_ProcessInputNoWrap(), MENU_NOTHING_CHOSEN);

@@ -2017,6 +2017,20 @@ u8 *GetMonNickname(struct Pokemon *mon, u8 *dest)
 #define tAutoDisplayFrames data[1]
 #define PARTY_MENU_AUTO_DISPLAY_FRAMES 64
 
+static bool32 StringWaitsForPress(const u8 *str)
+{
+    while (*str != EOS)
+    {
+        if (*str++ == EXT_CTRL_CODE_BEGIN)
+        {
+            if (*str == EXT_CTRL_CODE_PAUSE_UNTIL_PRESS)
+                return TRUE;
+            str += GetExtCtrlCodeLength(*str);
+        }
+    }
+    return FALSE;
+}
+
 u8 DisplayPartyMenuMessage(const u8 *str, bool8 keepOpen)
 {
     u8 taskId;
@@ -2024,7 +2038,8 @@ u8 DisplayPartyMenuMessage(const u8 *str, bool8 keepOpen)
     PrintMessage(str);
     taskId = CreateTask(Task_PrintAndWaitForText, 1);
     gTasks[taskId].tKeepOpen = keepOpen;
-    if (GetPlayerTextSpeed() == OPTIONS_TEXT_SPEED_AUTO)
+    // Auto replaces only the press waits; questions and fanfare lines continue at once, as at other speeds.
+    if (GetPlayerTextSpeed() == OPTIONS_TEXT_SPEED_AUTO && StringWaitsForPress(str))
         gTasks[taskId].tAutoDisplayFrames = PARTY_MENU_AUTO_DISPLAY_FRAMES;
     return taskId;
 }
@@ -2035,8 +2050,13 @@ static void Task_PrintAndWaitForText(u8 taskId)
     {
         if (gTasks[taskId].tAutoDisplayFrames != 0)
         {
-            gTasks[taskId].tAutoDisplayFrames--;
-            return;
+            // Ignore the frame the message started, so the press that chose the action can't skip it.
+            if (gTasks[taskId].tAutoDisplayFrames == PARTY_MENU_AUTO_DISPLAY_FRAMES || !JOY_NEW(A_BUTTON | B_BUTTON))
+            {
+                gTasks[taskId].tAutoDisplayFrames--;
+                return;
+            }
+            gTasks[taskId].tAutoDisplayFrames = 0;
         }
         if (gTasks[taskId].tKeepOpen == FALSE)
         {
@@ -4972,6 +4992,7 @@ void ItemUseCB_TeraShard(u8 taskId, TaskFunc task)
 {
     struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][gPartyMenu.slotId];
     u16 item = gSpecialVar_ItemId;
+    bool32 wasUnlocked = GetMonData(mon, MON_DATA_TERA_UNLOCKED);
     bool32 applied = ApplyTeraShard(mon, item);
 
     gPartyMenuUseExitCallback = applied;
@@ -4980,7 +5001,10 @@ void ItemUseCB_TeraShard(u8 taskId, TaskFunc task)
         PlaySE(SE_USE_ITEM);
         GetMonNickname(mon, gStringVar1);
         StringCopy(gStringVar2, gTypesInfo[GetMonData(mon, MON_DATA_TERA_TYPE)].name);
-        StringExpandPlaceholders(gStringVar4, COMPOUND_STRING("{STR_VAR_1}: Tera unlocked!\nTera type: {STR_VAR_2}."));
+        if (wasUnlocked)
+            StringExpandPlaceholders(gStringVar4, COMPOUND_STRING("{STR_VAR_1}'s Tera type\nbecame {STR_VAR_2}!{PAUSE_UNTIL_PRESS}"));
+        else
+            StringExpandPlaceholders(gStringVar4, COMPOUND_STRING("{STR_VAR_1}: Tera unlocked!\nTera type: {STR_VAR_2}.{PAUSE_UNTIL_PRESS}"));
         DisplayPartyMenuMessage(gStringVar4, TRUE);
     }
     else

@@ -119,11 +119,13 @@ SlateportCity_EventScript_EnergyGuru::
 	message SlateportCity_Text_EnergyGuruSellWhatYouNeed
 	waitmessage
 	callnative CheckSlateportSpecialStock
-	goto_if_eq VAR_RESULT, TRUE, SlateportCity_EventScript_EnergyGuruCategories
+	goto_if_eq VAR_RESULT, TRUE, SlateportCity_EventScript_EnergyGuruGreetingRead
 	setvar VAR_0x8004, SLATEPORT_SHOP_ENERGY
 	call SlateportCity_EventScript_OpenExpandedShop
 	goto SlateportCity_EventScript_EnergyGuruExit
 
+SlateportCity_EventScript_EnergyGuruGreetingRead::
+	waitbuttonpress
 SlateportCity_EventScript_EnergyGuruCategories::
 	message SlateportCity_Text_ChooseStock
 	waitmessage

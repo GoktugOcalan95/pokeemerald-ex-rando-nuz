@@ -1751,9 +1751,11 @@ bool8 ScrCmd_closemessage(struct ScriptContext *ctx)
     return FALSE;
 }
 
+static EWRAM_DATA bool8 sAutoSkipButtonWait = FALSE;
+
 static bool8 WaitForAorBPress(void)
 {
-    if (GetPlayerTextSpeed() == OPTIONS_TEXT_SPEED_AUTO)
+    if (sAutoSkipButtonWait && GetPlayerTextSpeed() == OPTIONS_TEXT_SPEED_AUTO)
         return TRUE;
     if (JOY_NEW(A_BUTTON))
         return TRUE;
@@ -1766,6 +1768,7 @@ bool8 ScrCmd_waitbuttonpress(struct ScriptContext *ctx)
 {
     Script_RequestEffects(SCREFF_V1 | SCREFF_HARDWARE);
 
+    sAutoSkipButtonWait = FieldMessage_TakeAwaitingInput();
     SetupNativeScript(ctx, WaitForAorBPress);
     return TRUE;
 }

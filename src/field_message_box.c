@@ -15,6 +15,9 @@ static EWRAM_DATA u16 sInputAutoDelay = 0;
 static EWRAM_DATA u32 sInputWaitStart = 0;
 static EWRAM_DATA u32 sLastInputFrame = 0;
 static EWRAM_DATA bool8 sHasInputFrame = FALSE;
+// Auto text skips only the button wait that ends a dialogue message, not waits
+// that hold records windows or Braille open.
+static EWRAM_DATA bool8 sMessageAwaitsInput = FALSE;
 EWRAM_DATA u8 gWalkAwayFromSignpostTimer = 0;
 
 static void ExpandStringAndStartDrawFieldMessage(const u8 *, bool32);
@@ -23,6 +26,7 @@ static void StartDrawFieldMessage(void);
 void InitFieldMessageBox(void)
 {
     sFieldMessageBoxMode = FIELD_MESSAGE_BOX_HIDDEN;
+    sMessageAwaitsInput = FALSE;
     gTextFlags.canABSpeedUpPrint = FALSE;
     gTextFlags.useAlternateDownArrow = FALSE;
     gTextFlags.autoScroll = FALSE;
@@ -82,6 +86,7 @@ bool8 ShowFieldMessage(const u8 *str)
         return FALSE;
     ExpandStringAndStartDrawFieldMessage(str, TRUE);
     sFieldMessageBoxMode = FIELD_MESSAGE_BOX_NORMAL;
+    sMessageAwaitsInput = TRUE;
     return TRUE;
 }
 
@@ -102,6 +107,7 @@ bool8 ShowPokenavFieldMessage(const u8 *str)
     CreateTask(Task_HidePokenavMessageWhenDone, 0);
     StartMatchCallFromScript(str);
     sFieldMessageBoxMode = FIELD_MESSAGE_BOX_NORMAL;
+    sMessageAwaitsInput = TRUE;
     return TRUE;
 }
 
@@ -111,6 +117,7 @@ bool8 ShowFieldAutoScrollMessage(const u8 *str)
         return FALSE;
     sFieldMessageBoxMode = FIELD_MESSAGE_BOX_AUTO_SCROLL;
     ExpandStringAndStartDrawFieldMessage(str, FALSE);
+    sMessageAwaitsInput = TRUE;
     return TRUE;
 }
 
@@ -129,6 +136,7 @@ bool8 ShowFieldMessageFromBuffer(void)
         return FALSE;
     sFieldMessageBoxMode = FIELD_MESSAGE_BOX_NORMAL;
     StartDrawFieldMessage();
+    sMessageAwaitsInput = TRUE;
     return TRUE;
 }
 
@@ -152,6 +160,7 @@ void HideFieldMessageBox(void)
     ClearDialogWindowAndFrame(0, TRUE);
     DestroyNamebox();
     sFieldMessageBoxMode = FIELD_MESSAGE_BOX_HIDDEN;
+    sMessageAwaitsInput = FALSE;
 }
 
 u8 GetFieldMessageBoxMode(void)
@@ -177,6 +186,14 @@ void StopFieldMessage(void)
 {
     DestroyTask_DrawFieldMessage();
     sFieldMessageBoxMode = FIELD_MESSAGE_BOX_HIDDEN;
+    sMessageAwaitsInput = FALSE;
+}
+
+bool8 FieldMessage_TakeAwaitingInput(void)
+{
+    bool8 awaiting = sMessageAwaitsInput;
+    sMessageAwaitsInput = FALSE;
+    return awaiting;
 }
 
 void FieldMessage_StartInputWait(u16 autoDelay)

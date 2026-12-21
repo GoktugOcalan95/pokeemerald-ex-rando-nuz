@@ -227,6 +227,7 @@ EWRAM_DATA u8 gBattlePartyCurrentOrder[PARTY_SIZE / 2] = {0}; // bits 0-3 are th
 static EWRAM_DATA u8 sInitialLevel = 0;
 static EWRAM_DATA u8 sFinalLevel = 0;
 static EWRAM_DATA bool8 sLevelToCap = FALSE;
+static EWRAM_DATA u16 sLevelToCapEvoSpecies = SPECIES_NONE;
 
 // IWRAM common
 COMMON_DATA void (*gItemUseCB)(u8, TaskFunc) = NULL;
@@ -6125,6 +6126,21 @@ static void CB2_ReturnToPartyMenuUsingRareCandy(void)
 
 static void CB2_ReturnToPartyMenuAfterLevelToCap(void)
 {
+    struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][gPartyMenu.slotId];
+    enum Species targetSpecies = SPECIES_NONE;
+    bool32 canStopEvo = TRUE;
+
+    // A jump past several evolution levels keeps evolving, unless the player cancelled the last evolution.
+    if (GetMonData(mon, MON_DATA_SPECIES) == sLevelToCapEvoSpecies)
+        targetSpecies = GetEvolutionTargetSpecies(mon, EVO_MODE_NORMAL, ITEM_NONE, NULL, &canStopEvo, CHECK_EVO);
+    sLevelToCapEvoSpecies = targetSpecies;
+    if (targetSpecies != SPECIES_NONE)
+    {
+        GetEvolutionTargetSpecies(mon, EVO_MODE_NORMAL, ITEM_NONE, NULL, &canStopEvo, DO_EVO);
+        gCB2_AfterEvolution = CB2_ReturnToPartyMenuAfterLevelToCap;
+        BeginEvolutionScene(mon, targetSpecies, canStopEvo, gPartyMenu.slotId);
+        return;
+    }
     InitPartyMenu(PARTY_MENU_TYPE_FIELD, PARTY_LAYOUT_SINGLE, PARTY_ACTION_CHOOSE_MON,
                   TRUE, PARTY_MSG_CHOOSE_MON, Task_HandleChooseMonInput, gPartyMenu.exitCallback);
 }
@@ -6149,7 +6165,10 @@ static void PartyMenuTryEvolution(u8 taskId)
         GetEvolutionTargetSpecies(mon, EVO_MODE_NORMAL, ITEM_NONE, NULL, &canStopEvo, DO_EVO);
         FreePartyPointers();
         if (levelToCap)
+        {
+            sLevelToCapEvoSpecies = targetSpecies;
             gCB2_AfterEvolution = CB2_ReturnToPartyMenuAfterLevelToCap;
+        }
         else if (GetItemFieldFunc(gSpecialVar_ItemId) == ItemUseOutOfBattle_RareCandy && gPartyMenu.menuType == PARTY_MENU_TYPE_FIELD && CheckBagHasItem(gSpecialVar_ItemId, 1))
             gCB2_AfterEvolution = CB2_ReturnToPartyMenuUsingRareCandy;
         else

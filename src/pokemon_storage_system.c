@@ -3734,6 +3734,7 @@ static void Task_LevelMonToCap(u8 taskId)
         }
 
         RaiseMonToLevelCap(mon);
+        sPcLevelToCap.evoSpecies = SPECIES_NONE;
 
         GetMonNickname(mon, gStringVar1);
         ConvertIntToDecimalStringN(gStringVar2, sPcLevelToCap.finalLevel, STR_CONV_MODE_LEFT_ALIGN, 3);
@@ -3828,6 +3829,12 @@ static void Task_LevelMonToCap(u8 taskId)
 
     case LTC_EVO_CHECK:
         mon = &gParties[B_TRAINER_PLAYER][sPcLevelToCap.slot];
+        // Returning from an evolution: keep evolving past several stages unless the player cancelled it.
+        if (sPcLevelToCap.evoSpecies != SPECIES_NONE && GetMonData(mon, MON_DATA_SPECIES) != sPcLevelToCap.evoSpecies)
+        {
+            sStorage->state = LTC_DONE;
+            break;
+        }
         sPcLevelToCap.evoCanStop = TRUE;
         sPcLevelToCap.evoSpecies = GetEvolutionTargetSpecies(mon, EVO_MODE_NORMAL, ITEM_NONE, NULL, &sPcLevelToCap.evoCanStop, CHECK_EVO);
 
@@ -3835,7 +3842,7 @@ static void Task_LevelMonToCap(u8 taskId)
         {
             GetEvolutionTargetSpecies(mon, EVO_MODE_NORMAL, ITEM_NONE, NULL, &sPcLevelToCap.evoCanStop, DO_EVO);
             ClearLevelToCapWindow();
-            LevelToCapChangeScreen(SCREEN_CHANGE_LEVEL_TO_CAP_EVO, LTC_DONE);
+            LevelToCapChangeScreen(SCREEN_CHANGE_LEVEL_TO_CAP_EVO, LTC_EVO_CHECK);
             break;
         }
         sStorage->state = LTC_DONE;

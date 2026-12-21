@@ -86,6 +86,8 @@ static void CB2_SkipToNewGame(void)
 
     if (!UpdatePaletteFade())
     {
+        // The naming screen normally seeds the trainer ID (and with it the run seed); Quickstart skips it.
+        SeedRngAndSetTrainerId();
         gSaveBlock2Ptr->playerGender = SetQuickstartPlayerGender();
         const u8* textPtr = gSaveBlock2Ptr->playerGender == FEMALE ? sText_PlayerFemale : sText_PlayerMale;
         StringCopy_PlayerName(gSaveBlock2Ptr->playerName, textPtr);

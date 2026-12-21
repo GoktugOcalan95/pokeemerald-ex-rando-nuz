@@ -1454,7 +1454,11 @@ void CalculateMonStatsCont(struct Pokemon *mon, bool32 updateSpeedStat)
     // been initialized at this point or this Pokémon is
     // just fainted, the check for oldMaxHP is important.
     if (currentHP == 0 && oldMaxHP != 0)
+    {
+        // Resync HP lost to the new max HP, or a boxed fainted Pokémon comes back revived.
+        SetMonData(mon, MON_DATA_HP, &currentHP);
         return;
+    }
 
     // Only add to currentHP if newMaxHP went up.
     if (newMaxHP > oldMaxHP)

@@ -759,6 +759,9 @@ static void Task_TitleScreenPhase2(u8 taskId)
         CreateCopyrightBanner(START_BANNER_X, 148);
         if (QUICKSTART && QUICKSTART_HUD)
             CreateQuickstartHud();
+        if (QUICKSTART)
+            StartTimer1(); // Times the SELECT press to seed the Quickstart trainer ID
+
         gTasks[taskId].tBg1Y = 0;
         gTasks[taskId].func = Task_TitleScreenPhase3;
     }

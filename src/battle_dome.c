@@ -4019,7 +4019,10 @@ static bool32 IsDomeRareMove(enum Move move)
     {
         if (!IsSpeciesEnabled(i))
             continue;
-        const struct LevelUpMove *learnset = GetSpeciesLevelUpLearnset(i);
+        // Rarity scores the static Frontier sets; randomized learnsets would regenerate per species and freeze the card.
+        const struct LevelUpMove *learnset = gSpeciesInfo[i].levelUpLearnset;
+        if (learnset == NULL)
+            continue;
         for (j = 0; learnset[j].move != LEVEL_UP_MOVE_END; j++)
         {
             if (learnset[j].move == move)

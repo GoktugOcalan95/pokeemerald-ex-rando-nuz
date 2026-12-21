@@ -596,6 +596,9 @@ static void CreateShedinja(enum Species preEvoSpecies, enum Species postEvoSpeci
             SetMonData(shedinja, MON_DATA_MAIL, &data);
 
             CalculateMonStats(shedinja);
+            // Shedinja is a new Pokémon, so it starts at full HP even when Nincada fainted.
+            data = GetMonData(shedinja, MON_DATA_MAX_HP);
+            SetMonData(shedinja, MON_DATA_HP, &data);
             if (!boxed)
                 CalculatePlayerPartyCount();
 

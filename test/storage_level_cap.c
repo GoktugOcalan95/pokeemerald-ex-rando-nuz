@@ -96,6 +96,7 @@ TEST("PC level to cap sends boxed Shedinja to the first free PC slot without cha
         ZeroBoxMonAt(0, 7);
     CreateRandomMon(&mon, SPECIES_NINCADA, 20);
     SetMonData(&mon, MON_DATA_TERA_UNLOCKED, &((u8){TRUE}));
+    SetMonData(&mon, MON_DATA_HP, &((u32){0}));
     SetBoxMonAt(3, 17, &mon.box);
     if (ball)
         AddBagItem(ITEM_POKE_BALL, 1);
@@ -108,11 +109,45 @@ TEST("PC level to cap sends boxed Shedinja to the first free PC slot without cha
     EXPECT_EQ(GetBoxMonDataAt(3, 17, MON_DATA_SPECIES), SPECIES_NINJASK);
     EXPECT_EQ(GetBoxMonDataAt(3, 17, MON_DATA_TERA_UNLOCKED), TRUE);
     if (space && ball)
+    {
         EXPECT_EQ(GetBoxMonDataAt(0, 7, MON_DATA_TERA_UNLOCKED), FALSE);
+        EXPECT_EQ(GetBoxMonDataAt(0, 7, MON_DATA_HP_LOST), 0);
+    }
     EXPECT_EQ(GetBoxMonDataAt(0, 7, MON_DATA_SPECIES), space ? (ball ? SPECIES_SHEDINJA : SPECIES_NONE) : SPECIES_WOBBUFFET);
     EXPECT_EQ(CheckBagHasItem(ITEM_POKE_BALL, 1), ball && !space);
     EXPECT_EQ(memcmp(original, gParties[B_TRAINER_PLAYER], sizeof(original)), 0);
     EXPECT_EQ(gPartiesCount[B_TRAINER_PLAYER], partySize);
+    FlagClear(FLAG_RUN_RULE_LEVEL_CAPS);
+}
+
+TEST("PC level to cap keeps a fainted Pokemon fainted after it is withdrawn")
+{
+    bool32 fromBox = FALSE;
+    struct Pokemon mon, withdrawn;
+    PARAMETRIZE { fromBox = TRUE; }
+    PARAMETRIZE { fromBox = FALSE; }
+    SetUpStorageCap(PARTY_SIZE - 1);
+    CreateRandomMon(&mon, SPECIES_TREECKO, 5);
+    SetMonData(&mon, MON_DATA_HP, &((u32){0}));
+    struct Pokemon *working = &gParties[B_TRAINER_PLAYER][0];
+    if (fromBox)
+    {
+        SetBoxMonAt(3, 17, &mon.box);
+        EXPECT(StorageLevelCap_Begin(TRUE, 3, 17));
+        working = &gParties[B_TRAINER_PLAYER][StorageLevelCap_GetPartySlot()];
+    }
+    else
+    {
+        *working = mon;
+    }
+    EXPECT(RaiseMonToLevelCap(working));
+    if (fromBox)
+        StorageLevelCap_Finish();
+    else
+        SetBoxMonAt(3, 17, &working->box); // deposit
+    BoxMonToMon(GetBoxedMonPtr(3, 17), &withdrawn);
+    EXPECT_EQ(GetMonData(&withdrawn, MON_DATA_LEVEL), 24);
+    EXPECT_EQ(GetMonData(&withdrawn, MON_DATA_HP), 0);
     FlagClear(FLAG_RUN_RULE_LEVEL_CAPS);
 }
 

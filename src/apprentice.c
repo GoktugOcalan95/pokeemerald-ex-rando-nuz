@@ -355,7 +355,8 @@ static u16 GetRandomAlternateMove(u8 monId)
                 do
                 {
                     id = (Random() % NUM_ALL_MACHINES) + 1;
-                    move = GetTMHMMoveId(id);
+                    // CanLearnTeachableMove checks the fixed table, so randomized TMs could never match and loop forever.
+                    move = gTMHMItemMoveIds[id].moveId;
                     shouldUseMove = CanLearnTeachableMove(species, move);
                 }
                 while (!shouldUseMove);
